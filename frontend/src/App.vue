@@ -63,6 +63,7 @@ onMounted(load)
 <template>
   <main>
     <h1>用户管理</h1>
+    <p class="hint">在此维护用户信息</p>
     <p v-if="error" role="alert">{{ error }}</p>
 
     <form @submit.prevent="save">
@@ -120,5 +121,10 @@ td {
 }
 button {
   margin-right: 0.3rem;
+}
+.hint {
+  color: #666;
+  font-size: 0.9rem;
+  margin: 0.2rem 0 1rem;
 }
 </style>
