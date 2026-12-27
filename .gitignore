@@ -1,0 +1,19 @@
+# 构建产物
+backend/target/
+frontend/dist/
+frontend/node_modules/
+
+# IDE 配置
+.idea/
+*.iml
+.vscode/
+
+# 本地运行日志与环境文件
+backend/run.log
+.env
+.env.*
+!.env.example
+
+# 系统文件
+Thumbs.db
+.DS_Store
