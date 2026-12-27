@@ -13,6 +13,11 @@ const form = ref({ name: '', email: '' })
 const editingId = ref(null)
 const error = ref('')
 
+const question = ref('')
+const answer = ref('')
+const sources = ref([])
+const asking = ref(false)
+
 api.interceptors.request.use(config => {
   if (token.value) config.headers.Authorization = `Bearer ${token.value}`
   return config
@@ -36,6 +41,28 @@ function logout() {
   users.value = []
   reset()
   error.value = ''
+  question.value = ''
+  answer.value = ''
+  sources.value = []
+}
+
+async function askAI() {
+  if (!question.value.trim() || asking.value) return
+  asking.value = true
+  answer.value = ''
+  sources.value = []
+  error.value = ''
+  try {
+    const r = await axios.post('http://localhost:8080/api/ai/ask',
+      { question: question.value },
+      { headers: { Authorization: `Bearer ${token.value}` } })
+    answer.value = r.data.answer
+    sources.value = r.data.sources
+  } catch (e) {
+    showError(e)
+  } finally {
+    asking.value = false
+  }
 }
 
 function reset() {
@@ -129,6 +156,16 @@ async function remove(id) {
         </tr>
       </tbody>
     </table>
+
+    <section v-if="token" class="ask">
+      <h2>学习搭子</h2>
+      <form @submit.prevent="askAI">
+        <label>课程问题 <input v-model.trim="question" maxlength="500" required /></label>
+        <button type="submit" :disabled="asking">{{ asking ? '正在回答' : '提问' }}</button>
+      </form>
+      <p v-if="answer" class="answer">{{ answer }}</p>
+      <p v-if="sources.length" class="sources">检索片段：{{ sources.join(', ') }}</p>
+    </section>
   </main>
 </template>
 
@@ -164,5 +201,24 @@ button {
 }
 .login {
   margin-bottom: 1.2rem;
+}
+.ask {
+  margin-top: 2rem;
+  border-top: 1px solid #ddd;
+  padding-top: 1rem;
+}
+.ask h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.8rem;
+}
+.answer {
+  white-space: pre-wrap;
+  background: #f7f7f7;
+  padding: 0.7rem;
+  border-radius: 4px;
+}
+.sources {
+  color: #666;
+  font-size: 0.9rem;
 }
 </style>
