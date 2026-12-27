@@ -1,13 +1,42 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref } from 'vue'
 import axios from 'axios'
 
 const api = axios.create({ baseURL: 'http://localhost:8080/api/users' })
+
+const token = ref('')
+const username = ref('')
+const password = ref('')
 
 const users = ref([])
 const form = ref({ name: '', email: '' })
 const editingId = ref(null)
 const error = ref('')
+
+api.interceptors.request.use(config => {
+  if (token.value) config.headers.Authorization = `Bearer ${token.value}`
+  return config
+})
+
+async function login() {
+  try {
+    const response = await axios.post('http://localhost:8080/api/auth/login',
+      { username: username.value, password: password.value })
+    token.value = response.data.token
+    password.value = ''
+    await load()
+  } catch (e) {
+    password.value = ''
+    showError(e)
+  }
+}
+
+function logout() {
+  token.value = ''
+  users.value = []
+  reset()
+  error.value = ''
+}
 
 function reset() {
   editingId.value = null
@@ -56,14 +85,20 @@ async function remove(id) {
     showError(e)
   }
 }
-
-onMounted(load)
 </script>
 
 <template>
   <main>
     <h1>用户管理</h1>
     <p class="hint">在此维护用户信息</p>
+
+    <form v-if="!token" class="login" @submit.prevent="login">
+      <input v-model="username" autocomplete="username" placeholder="账号" required />
+      <input v-model="password" type="password" autocomplete="current-password" placeholder="密码" required />
+      <button type="submit">登录</button>
+    </form>
+    <button v-else type="button" class="logout" @click="logout">退出登录</button>
+
     <p v-if="error" role="alert">{{ error }}</p>
 
     <form @submit.prevent="save">
@@ -126,5 +161,8 @@ button {
   color: #666;
   font-size: 0.9rem;
   margin: 0.2rem 0 1rem;
+}
+.login {
+  margin-bottom: 1.2rem;
 }
 </style>
